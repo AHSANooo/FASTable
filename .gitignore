@@ -162,3 +162,6 @@ deploymentTargetSelector.xml
 # - gradle/wrapper/gradle-wrapper.jar
 # - gradle/wrapper/gradle-wrapper.properties
 
+
+gradle/gradle-daemon-jvm.properties
+.vscode/
