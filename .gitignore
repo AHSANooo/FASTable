@@ -164,5 +164,5 @@ deploymentTargetSelector.xml
 
 
 gradle/gradle-daemon-jvm.properties
-.vscode/
 .agents/
+node_modules
