@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Primary Colors (FAST Orange) -->
+    <color name="primary_orange">#FF6D05</color>
+    <color name="primary_orange_dark">#D85800</color>
+    <color name="primary_orange_light">#FFF0E6</color>
+
+    <!-- Top Bar Aesthetically Pleasing Darker Orange (Replaces Navy) -->
+    <color name="top_bar_orange">#C04600</color>
+    <color name="top_bar_orange_dark">#9E3800</color>
+    <color name="top_bar_color">#C04600</color>
+
+    <!-- Brand Secondary Colors (FAST Navy) -->
+    <color name="secondary_navy">#0A2756</color>
+    <color name="secondary_navy_dark">#061B3D</color>
+    <color name="secondary_navy_light">#173D7A</color>
+    <color name="navy">#0A2756</color>
+
+    <!-- Status & Session Colors -->
+    <color name="lab_color">#FF6D05</color>
+    <color name="class_color">#C04600</color>
+    <color name="cancelled_color">#DC2626</color>
+    <color name="cancelled_badge">#FEE2E2</color>
+    <color name="green_primary">#10B981</color>
+    <color name="notification_unread">#FFF3EB</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="badge_nuces_bg">#FFF5ED</color>
+    <color name="badge_nuces_stroke">#FFD8BE</color>
+
+    <!-- Light Theme Palette -->
+    <color name="background_light">#F8F9FA</color>
+    <color name="surface_light">#FFFFFF</color>
+    <color name="text_primary_light">#0F172A</color>
+    <color name="text_secondary_light">#64748B</color>
+    <color name="divider_light">#E2E8F0</color>
+
+    <!-- Dark Theme Palette -->
+    <color name="background_dark">#0A111C</color>
+    <color name="surface_dark">#16202E</color>
+    <color name="surface_dark_elevated">#1E2C3F</color>
+    <color name="text_primary_dark">#F8FAFC</color>
+    <color name="text_secondary_dark">#94A3B8</color>
+    <color name="divider_dark">#2E3D52</color>
+
+    <!-- Generic & Legacy References -->
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="divider_color">#E2E8F0</color>
+    <color name="orange_primary">#FF6D05</color>
+
+    <!-- Campus Map Block Colors -->
+    <color name="block_c">#10B981</color>
+    <color name="block_d">#0284C7</color>
+    <color name="block_b">#F59E0B</color>
+    <color name="block_a">#EC4899</color>
+    <color name="block_call_lab">#EF4444</color>
+    <color name="block_khyber">#EAB308</color>
+    <color name="block_auditorium">#059669</color>
+</resources>
+
