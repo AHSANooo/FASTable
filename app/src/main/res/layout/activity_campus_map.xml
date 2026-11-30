@@ -77,6 +77,18 @@
                     android:textStyle="bold"
                     android:textSize="13sp"
                     app:strokeColor="@color/primary_orange" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBlockD"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="Block D"
+                    android:textAllCaps="false"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    app:strokeColor="@color/primary_orange" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
         </LinearLayout>
 
@@ -129,7 +141,7 @@
                     android:text="Free"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:textColor="#047857" />
+                    android:textColor="@color/badge_free_text" />
             </LinearLayout>
 
             <!-- Occupied Badge -->
@@ -155,10 +167,10 @@
                     android:text="Occupied"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:textColor="#B91C1C" />
+                    android:textColor="@color/badge_occupied_text" />
             </LinearLayout>
 
-            <!-- Your Room Badge -->
+            <!-- Your Room Badge (single-dot consistency per REG-14) -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -178,11 +190,25 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="★ Your Room"
+                    android:text="Your Room"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:textColor="#C2410C" />
+                    android:textColor="@color/badge_user_text" />
             </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFreeOnly"
+                style="@style/Widget.MaterialComponents.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Free Only"
+                android:textSize="11sp"
+                app:checkedIconVisible="true" />
         </LinearLayout>
 
         <!-- Floor Plan Room List / Grid -->
@@ -191,8 +217,80 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:padding="10dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="76dp"
             android:clipToPadding="false" />
 
     </LinearLayout>
+
+    <!-- Synchronized Free Rooms Bottom Sheet (D5B Rec 3 / REG-09) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/bottomSheetFreeRooms"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="8dp"
+        app:cardBackgroundColor="?attr/colorSurface"
+        app:strokeColor="?attr/colorOutline"
+        app:strokeWidth="1dp"
+        app:behavior_peekHeight="64dp"
+        app:behavior_hideable="false"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_bottom_sheet_handle" />
+
+            <LinearLayout
+                android:id="@+id/headerFreeRoomsSheet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tvFreeRoomsSheetTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Currently Free Rooms (0)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenFullFreeRooms"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:text="By Time Slot"
+                    android:textAllCaps="false"
+                    android:textSize="12sp"
+                    android:textColor="@color/primary_orange" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvFreeRoomsSheet"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:layout_marginTop="8dp"
+                android:nestedScrollingEnabled="true" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

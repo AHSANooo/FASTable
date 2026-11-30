@@ -169,7 +169,7 @@ class PrototypeV109FeaturesTest {
     @Test
     fun testCampusFloorRepositoryStructure() {
         val blocks = CampusFloorRepository.getBlocks()
-        assertEquals(listOf("Block A", "Block B", "Block C"), blocks)
+        assertEquals(listOf("Block A", "Block B", "Block C", "Block D"), blocks)
 
         val blockCFloors = CampusFloorRepository.getFloorsForBlock("Block C")
         assertTrue(blockCFloors.contains("3rd Floor"))
@@ -180,6 +180,16 @@ class PrototypeV109FeaturesTest {
         assertTrue(c3rdRooms.any { it.id == "C-301" })
         assertTrue(c3rdRooms.any { it.id == "C-302" })
         assertTrue(c3rdRooms.any { it.id == "C-307" })
+
+        val blockDFloors = CampusFloorRepository.getFloorsForBlock("Block D")
+        assertTrue(blockDFloors.contains("2nd Floor"))
+        assertTrue(blockDFloors.contains("3rd Floor"))
+        assertTrue(blockDFloors.contains("4th Floor"))
+        assertTrue(blockDFloors.contains("5th Floor"))
+
+        val d4thRooms = CampusFloorRepository.getRoomsForFloor("Block D", "4th Floor")
+        assertTrue(d4thRooms.any { it.id == "D-406" })
+        assertTrue(d4thRooms.any { it.id == "D-412" })
     }
 
     @Test
@@ -485,5 +495,61 @@ class PrototypeV109FeaturesTest {
         assertEquals("Professional Practices in IT", activeFresh[0].courseName)
         assertFalse(activeFresh.any { it.courseName.contains("Deep Learning") })
         assertFalse(activeFresh.any { it.courseName.contains("Parallel") })
+    }
+
+    @Test
+    fun testIdempotentRosterMergePreservesCustomCoursesAndDeduplicates() {
+        val existing = listOf(
+            DashboardSession(id = 1, day = "Monday", timeSlot = "10:00-11:20", room = "C-301", sessionType = "Class", courseName = "Data Structures", section = "CS-E", isCustom = false),
+            DashboardSession(id = 2, day = "Tuesday", timeSlot = "08:30 - 09:50", room = "D-406", sessionType = "Class", courseName = "Design & Analysis of Algorithms", section = "CS-6A", isCustom = true)
+        )
+        val incomingRosterWithDupes = listOf(
+            DashboardSession(id = 0, day = "Monday", timeSlot = "10:00 - 11:20", room = "C-301", sessionType = "Class", courseName = "Data Structures", section = "CS-E", isCustom = false),
+            DashboardSession(id = 0, day = "Monday", timeSlot = "10:00-11:20", room = "C-301", sessionType = "Class", courseName = "Data Structures", section = "CS-E", isCustom = false)
+        )
+
+        val mergedOnce = com.example.fastable.utils.SchedulePersistenceEngine.mergeRosterAndCustomSessions(existing, incomingRosterWithDupes)
+        assertEquals(2, mergedOnce.size)
+        assertTrue("Custom repeater course must be preserved", mergedOnce.any { it.courseName.contains("Algorithms") && it.isCustom })
+        assertEquals(1, mergedOnce.count { it.courseName == "Data Structures" })
+
+        // Re-running sync with identical roster must remain idempotent
+        val mergedTwice = com.example.fastable.utils.SchedulePersistenceEngine.mergeRosterAndCustomSessions(mergedOnce, incomingRosterWithDupes)
+        assertEquals(2, mergedTwice.size)
+    }
+
+    @Test
+    fun testScheduleConflictCheckerDetectsOverlapAndIgnoresSameCourse() {
+        val dashboard = listOf(
+            DashboardSession(id = 1, day = "Monday", timeSlot = "10:00 - 11:20", room = "C-301", sessionType = "Class", courseName = "Data Structures", section = "CS-E")
+        )
+        val cachedSessions = listOf(
+            com.example.fastable.data.models.TimetableSession(day = "Monday", timeSlot = "10:30 - 11:50", room = "D-406", sessionType = "Class", courseName = "Algorithms", section = "CS-6A", batch = "BS CS (2023)"),
+            com.example.fastable.data.models.TimetableSession(day = "Monday", timeSlot = "11:30 - 12:50", room = "D-408", sessionType = "Class", courseName = "Operating Systems", section = "CS-6B", batch = "BS CS (2023)"),
+            com.example.fastable.data.models.TimetableSession(day = "Monday", timeSlot = "10:00 - 11:20", room = "C-301", sessionType = "Class", courseName = "Data Structures", section = "CS-E", batch = "BS CS (2023)")
+        )
+
+        val clashingCourse = Course(id = 10, name = "Algorithms", section = "CS-6A", batch = "2023", department = "CS", colorCode = "", fullEntry = "")
+        val freeCourse = Course(id = 11, name = "Operating Systems", section = "CS-6B", batch = "2023", department = "CS", colorCode = "", fullEntry = "")
+        val sameCourse = Course(id = 12, name = "Data Structures", section = "CS-E", batch = "2023", department = "CS", colorCode = "", fullEntry = "")
+
+        val conflicts = com.example.fastable.utils.ScheduleConflictChecker.computeConflictMap(
+            courses = listOf(clashingCourse, freeCourse, sameCourse),
+            allCachedSessions = cachedSessions,
+            existingSchedule = dashboard
+        )
+
+        assertTrue("Algorithms CS-6A overlaps 10:00-11:20", conflicts.containsKey(10L))
+        assertFalse("Operating Systems CS-6B does not overlap", conflicts.containsKey(11L))
+        assertFalse("Same course/section already on dashboard should not self-conflict", conflicts.containsKey(12L))
+    }
+
+    @Test
+    fun testCascadingDegreeBatchFiltering() {
+        val allBatches = listOf("BS AI (2023)", "BS AI (2024)", "BS CS (2023)", "BS CS (2024)", "BS DS (2025)", "BS SE (2024)")
+        assertEquals(allBatches, CustomTimetable.filterBatchesByDegree(allBatches, "All"))
+        assertEquals(listOf("BS CS (2023)", "BS CS (2024)"), CustomTimetable.filterBatchesByDegree(allBatches, "BS CS"))
+        assertEquals(listOf("BS AI (2023)", "BS AI (2024)"), CustomTimetable.filterBatchesByDegree(allBatches, "BS AI"))
+        assertEquals(listOf("BS DS (2025)"), CustomTimetable.filterBatchesByDegree(allBatches, "BS DS"))
     }
 }

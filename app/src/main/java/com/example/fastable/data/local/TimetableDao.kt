@@ -9,6 +9,9 @@ interface TimetableDao {
     @Query("SELECT * FROM timetable_sessions ORDER BY day, rank, timeSlot")
     fun getAllSessions(): Flow<List<TimetableSession>>
 
+    @Query("SELECT * FROM timetable_sessions ORDER BY day, rank, timeSlot")
+    suspend fun getAllSessionsOnce(): List<TimetableSession>
+
     @Query("SELECT * FROM timetable_sessions WHERE day = :day ORDER BY rank, timeSlot")
     fun getSessionsByDay(day: String): Flow<List<TimetableSession>>
 

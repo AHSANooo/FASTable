@@ -23,6 +23,8 @@ import java.io.FileOutputStream
 import com.example.fastable.data.local.AppDatabase
 import com.example.fastable.data.models.UserProfile
 import com.example.fastable.api.ProfileApiService
+import com.example.fastable.utils.ThemePreferenceManager
+import com.google.android.material.button.MaterialButtonToggleGroup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,9 +62,31 @@ class Profile : AppCompatActivity() {
         }
 
         loadUserProfile()
+        setupThemeToggle()
 
         profileImage.setOnClickListener {
             openImagePicker()
+        }
+    }
+
+    private fun setupThemeToggle() {
+        val toggleGroup = findViewById<MaterialButtonToggleGroup>(R.id.toggleThemeGroup) ?: return
+        val checkedId = when (ThemePreferenceManager.getSavedThemeMode(this)) {
+            ThemePreferenceManager.MODE_LIGHT -> R.id.btnThemeLight
+            ThemePreferenceManager.MODE_DARK -> R.id.btnThemeDark
+            else -> R.id.btnThemeSystem
+        }
+        toggleGroup.check(checkedId)
+        toggleGroup.addOnButtonCheckedListener { _, id, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val mode = when (id) {
+                R.id.btnThemeLight -> ThemePreferenceManager.MODE_LIGHT
+                R.id.btnThemeDark -> ThemePreferenceManager.MODE_DARK
+                else -> ThemePreferenceManager.MODE_SYSTEM
+            }
+            if (mode != ThemePreferenceManager.getSavedThemeMode(this)) {
+                ThemePreferenceManager.setThemeMode(this, mode)
+            }
         }
     }
 

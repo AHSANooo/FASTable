@@ -19,6 +19,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.fastable.adapters.TimetableAdapter
 import com.example.fastable.viewmodel.BatchTimetableViewModel
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.tabs.TabLayout
 import kotlin.math.abs
 
@@ -28,6 +30,7 @@ class CustomTimetable : AppCompatActivity() {
     private lateinit var adapter: TimetableAdapter
     private lateinit var recyclerView: RecyclerView
     private lateinit var tabLayout: TabLayout
+    private lateinit var chipGroupDegree: ChipGroup
     private lateinit var spinnerBatch: Spinner
     private lateinit var etSection: EditText
     private lateinit var btnLoad: Button
@@ -38,8 +41,26 @@ class CustomTimetable : AppCompatActivity() {
     private var progressDialog: android.app.ProgressDialog? = null
 
     private val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    private var allBatches: List<String> = emptyList()
+    private var selectedDegreeFilter: String = "All"
     private var currentBatch: String = ""
     private var currentSection: String = ""
+
+    companion object {
+        /**
+         * Filters batch names (e.g. "BS CS (2023)") by a degree pill ("All", "BS CS", "BS AI", etc.).
+         */
+        fun filterBatchesByDegree(batches: List<String>, degreeFilter: String): List<String> {
+            if (degreeFilter.equals("All", ignoreCase = true) || degreeFilter.isBlank()) {
+                return batches
+            }
+            val deptCode = degreeFilter.removePrefix("BS ").trim()
+            return batches.filter { batch ->
+                batch.contains(degreeFilter, ignoreCase = true) ||
+                    Regex("\\b${Regex.escape(deptCode)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(batch)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,6 +144,7 @@ class CustomTimetable : AppCompatActivity() {
             finish()
         }
 
+        chipGroupDegree = findViewById(R.id.chipGroupDegree)
         spinnerBatch = findViewById(R.id.spinnerBatch)
         etSection = findViewById(R.id.etSection)
         btnLoad = findViewById(R.id.btnLoadTimetable)
@@ -132,21 +154,35 @@ class CustomTimetable : AppCompatActivity() {
         tabLayout = findViewById(R.id.tabLayout)
         btnSetAsDefault = findViewById(R.id.btnSetAsDefault)
         progressBar = findViewById(R.id.progressBar)
+
+        chipGroupDegree.setOnCheckedStateChangeListener { group, checkedIds ->
+            val chipId = checkedIds.firstOrNull() ?: R.id.chipDegreeAll
+            val chip = group.findViewById<Chip>(chipId)
+            selectedDegreeFilter = chip?.text?.toString() ?: "All"
+            updateBatchSpinner()
+        }
+    }
+
+    private fun updateBatchSpinner() {
+        if (allBatches.isEmpty()) {
+            val emptyAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, listOf("Loading batches..."))
+            emptyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            spinnerBatch.adapter = emptyAdapter
+            return
+        }
+        val filtered = filterBatchesByDegree(allBatches, selectedDegreeFilter)
+        val displayList = if (filtered.isNotEmpty()) filtered else allBatches
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, displayList)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerBatch.adapter = adapter
     }
 
     private fun setupViewModel() {
         viewModel = ViewModelProvider(this)[BatchTimetableViewModel::class.java]
 
         viewModel.batches.observe(this) { batches ->
-            if (batches.isNotEmpty()) {
-                val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, batches)
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                spinnerBatch.adapter = adapter
-            } else {
-                val emptyAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, listOf("Loading batches..."))
-                emptyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                spinnerBatch.adapter = emptyAdapter
-            }
+            allBatches = batches
+            updateBatchSpinner()
         }
 
         viewModel.timetableSessions.observe(this) { sessions ->

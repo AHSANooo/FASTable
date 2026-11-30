@@ -196,15 +196,15 @@ class FreeRooms : AppCompatActivity() {
 
     private fun updateMainTabAppearance(slotWiseActive: Boolean) {
         if (slotWiseActive) {
-            btnTabBySlots.setBackgroundColor(ContextCompat.getColor(this, R.color.navy))
+            btnTabBySlots.setBackgroundColor(ContextCompat.getColor(this, R.color.top_bar_color))
             btnTabBySlots.setTextColor(ContextCompat.getColor(this, android.R.color.white))
             btnTabCurrentlyAvailable.setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent))
-            btnTabCurrentlyAvailable.setTextColor(ContextCompat.getColor(this, R.color.navy))
+            btnTabCurrentlyAvailable.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         } else {
-            btnTabCurrentlyAvailable.setBackgroundColor(ContextCompat.getColor(this, R.color.navy))
-            btnTabCurrentlyAvailable.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+            btnTabCurrentlyAvailable.setBackgroundColor(ContextCompat.getColor(this, R.color.badge_free_bg))
+            btnTabCurrentlyAvailable.setTextColor(ContextCompat.getColor(this, R.color.badge_free_text))
             btnTabBySlots.setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent))
-            btnTabBySlots.setTextColor(ContextCompat.getColor(this, R.color.navy))
+            btnTabBySlots.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         }
     }
 

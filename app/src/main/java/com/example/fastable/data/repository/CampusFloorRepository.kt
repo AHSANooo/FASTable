@@ -5,18 +5,19 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Repository containing architectural floor plans for Block A, Block B, and Block C (FAST ISB)
+ * Repository containing architectural floor plans for Block A, Block B, Block C, and Block D (FAST ISB)
  * with live occupancy calculation and "Your Room" detection.
  */
 object CampusFloorRepository {
 
-    fun getBlocks(): List<String> = listOf("Block A", "Block B", "Block C")
+    fun getBlocks(): List<String> = listOf("Block A", "Block B", "Block C", "Block D")
 
     fun getFloorsForBlock(block: String): List<String> {
         return when (block) {
             "Block A" -> listOf("Ground Floor", "1st Floor", "2nd Floor", "3rd Floor")
             "Block B" -> listOf("Ground Floor", "1st Floor", "2nd Floor")
             "Block C" -> listOf("Basement 1", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor", "5th Floor")
+            "Block D" -> listOf("2nd Floor", "3rd Floor", "4th Floor", "5th Floor")
             else -> listOf("Ground Floor", "1st Floor")
         }
     }
@@ -26,6 +27,7 @@ object CampusFloorRepository {
             "Block A" -> getBlockARooms(floor)
             "Block B" -> getBlockBRooms(floor)
             "Block C" -> getBlockCRooms(floor)
+            "Block D" -> getBlockDRooms(floor)
             else -> emptyList()
         }
     }
@@ -179,6 +181,26 @@ object CampusFloorRepository {
                 FloorRoom("C-513", "Graduate Academic Office", "Block C", floor, RoomType.OFFICE, "East Wing"),
                 FloorRoom("C-501", "HOD CS Office", "Block C", floor, RoomType.OFFICE, "South Wing")
             )
+            else -> emptyList()
+        }
+    }
+
+    private fun getBlockDRooms(floor: String): List<FloorRoom> {
+        return when (floor) {
+            "2nd Floor" -> (1..4).map { num ->
+                FloorRoom("D-IT-Lab-$num", "D-IT Lab $num", "Block D", floor, RoomType.LAB, "2nd Floor Computing Wing")
+            }
+            "3rd Floor" -> (301..316).map { num ->
+                val wing = if (num <= 308) "South Hallway" else "North Hallway"
+                FloorRoom("D-$num", "Classroom D-$num", "Block D", floor, RoomType.CLASSROOM, wing)
+            }
+            "4th Floor" -> (401..416).map { num ->
+                val wing = if (num <= 408) "South Hallway" else "North Hallway"
+                FloorRoom("D-$num", "Classroom D-$num", "Block D", floor, RoomType.CLASSROOM, wing)
+            }
+            "5th Floor" -> (501..506).map { num ->
+                FloorRoom("D-$num", "Classroom D-$num", "Block D", floor, RoomType.CLASSROOM, "5th Floor Academic Wing")
+            }
             else -> emptyList()
         }
     }
@@ -385,6 +407,14 @@ object CampusFloorRepository {
         // Block B
         addSession("B-16", "10:00 - 11:20", "Digital Logic Design", "CS-C")
         addSession("B-26", "11:30 - 12:50", "Electric Machine Analysis", "EE-A")
+
+        // Block D Classrooms & Labs
+        addSession("D-301", "08:30 - 09:50", "Software Engineering", "SE-A")
+        addSession("D-305", "10:00 - 11:20", "Computer Networks", "CS-D")
+        addSession("D-406", "10:00 - 11:20", "Applied Human Computer Interaction", "CS-C")
+        addSession("D-411", "08:30 - 09:50", "Professional Practices in IT", "CS-E")
+        addSession("D-412", "11:30 - 12:50", "Compiler Construction", "CS-B")
+        addSession("D-IT Lab 1", "01:00 - 03:50", "Database Systems Lab", "DS-A")
 
         return s
     }

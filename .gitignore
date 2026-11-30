@@ -170,3 +170,4 @@ deploymentTargetSelector.xml
 gradle/gradle-daemon-jvm.properties
 .agents/
 node_modules
+config.bat

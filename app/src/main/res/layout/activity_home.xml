@@ -24,6 +24,7 @@
             android:paddingTop="28dp"
             android:paddingBottom="6dp"
             app:navigationIcon="@drawable/ic_menu"
+            app:navigationContentDescription="Open navigation menu"
             app:navigationIconTint="@color/white"
             app:title="FASTable"
             app:titleCentered="true"
@@ -133,6 +134,7 @@
                         android:layout_width="64dp"
                         android:layout_height="64dp"
                         android:src="@drawable/app_logo"
+                        android:importantForAccessibility="no"
                         android:alpha="0.8" />
 
                     <TextView
@@ -184,12 +186,16 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
 
-            <!-- Day Tabs for All Timetable -->
+            <!-- Day Tabs for All Timetable (48dp touch target per WCAG 2.1 SC 2.5.5) -->
             <com.google.android.material.tabs.TabLayout
                 android:id="@+id/tabLayoutDays"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:background="?attr/colorSurface"
+                app:tabMinWidth="76dp"
+                app:tabPaddingStart="14dp"
+                app:tabPaddingEnd="14dp"
                 app:tabTextColor="?attr/colorOnSurfaceVariant"
                 app:tabSelectedTextColor="@color/primary_orange"
                 app:tabIndicatorColor="@color/primary_orange"
@@ -218,6 +224,7 @@
                     android:layout_width="56dp"
                     android:layout_height="56dp"
                     android:src="@drawable/app_logo"
+                    android:importantForAccessibility="no"
                     android:alpha="0.7" />
 
                 <TextView
@@ -293,6 +300,7 @@
                     android:text="Last synced just now"
                     android:textSize="12sp"
                     android:textStyle="bold"
+                    android:accessibilityLiveRegion="polite"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -449,6 +457,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_arrow_right"
+                        android:importantForAccessibility="no"
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 

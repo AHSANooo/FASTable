@@ -177,6 +177,10 @@ class Add_Timetable : AppCompatActivity() {
             applyCourseFilters()
         }
 
+        viewModel.conflictMap.observe(this) { conflicts ->
+            groupedCourseAdapter.updateConflictMap(conflicts)
+        }
+
         viewModel.errorMessage.observe(this) { error ->
             if (error != null) {
                 progressDialog?.dismiss()
@@ -373,14 +377,18 @@ class Add_Timetable : AppCompatActivity() {
     private fun showTimetable() {
         showingTimetable = true
         llCourseSelection.visibility = View.GONE
+        llCourseSelection.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         llTimetableView.visibility = View.VISIBLE
+        llTimetableView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         topBar.title = "Unified Preview"
     }
 
     private fun showCourseSelection() {
         showingTimetable = false
         llCourseSelection.visibility = View.VISIBLE
+        llCourseSelection.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         llTimetableView.visibility = View.GONE
+        llTimetableView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         topBar.title = "Custom Timetable"
     }
     private fun setupRosterSync() {

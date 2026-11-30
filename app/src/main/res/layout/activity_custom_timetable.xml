@@ -89,6 +89,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_refresh"
+                    android:importantForAccessibility="no"
                     app:tint="@color/primary_orange" />
 
                 <TextView
@@ -157,8 +158,75 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Cascading Degree Program Pills (D5B Rec 5 / REG-08) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Degree Program"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:layout_marginBottom="4dp" />
 
-            <!-- Batch Spinner Container -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupDegree"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeAll"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="All"
+                        android:checked="true" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeCS"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BS CS" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeAI"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BS AI" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeSE"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BS SE" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeDS"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BS DS" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDegreeCY"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BS CY" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- Batch Year Spinner Container -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -170,6 +238,7 @@
                     android:id="@+id/spinnerBatch"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:contentDescription="Select batch year"
                     android:spinnerMode="dropdown" />
             </FrameLayout>
 
@@ -249,14 +318,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Day Tabs -->
+    <!-- Day Tabs (48dp minimum height per WCAG 2.1 SC 2.5.5 / REG-13) -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginTop="6dp"
         android:background="?attr/colorSurface"
         android:visibility="gone"
+        app:tabMinWidth="76dp"
+        app:tabPaddingStart="14dp"
+        app:tabPaddingEnd="14dp"
         app:tabTextColor="?attr/colorOnSurfaceVariant"
         app:tabSelectedTextColor="@color/primary_orange"
         app:tabIndicatorColor="@color/primary_orange"

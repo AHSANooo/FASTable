@@ -531,59 +531,60 @@ class TimetableRepository(private val context: Context) {
      * Set batch as default (clear old batch sessions and add new)
      */
     suspend fun setDefaultBatch(batch: String, section: String) {
-        withContext(Dispatchers.IO) {
-            Log.d(TAG, "setDefaultBatch: Starting for $batch - Section $section")
+        syncMutex.withLock {
+            withContext(Dispatchers.IO) {
+                Log.d(TAG, "setDefaultBatch: Starting for $batch - Section $section")
 
-            try {
-                // Delete all batch (non-custom) sessions
-                database.dashboardDao().deleteBatchSessions()
-                Log.d(TAG, "setDefaultBatch: Deleted old batch sessions")
+                try {
+                    // Clear spreadsheet cache to ensure we use the latest link
+                    clearSpreadsheetCache()
 
-                // Clear spreadsheet cache to ensure we use the latest link
-                clearSpreadsheetCache()
+                    // Fetch sessions BEFORE modifying local storage so a failed fetch never wipes courses
+                    Log.d(TAG, "setDefaultBatch: Calling getBatchTimetable...")
+                    val sessions = getBatchTimetable(batch, section, forceFresh = true).getOrNull() ?: emptyList()
+                    Log.d(TAG, "setDefaultBatch: Retrieved ${sessions.size} sessions from getBatchTimetable")
 
-                // Get sessions for this batch (fetch fresh from updated spreadsheet)
-                Log.d(TAG, "setDefaultBatch: Calling getBatchTimetable...")
-                val sessions = getBatchTimetable(batch, section, forceFresh = true).getOrNull() ?: emptyList()
-                Log.d(TAG, "setDefaultBatch: Retrieved ${sessions.size} sessions from getBatchTimetable")
+                    if (sessions.isEmpty()) {
+                        Log.w(TAG, "setDefaultBatch: No sessions found for $batch - Section $section; keeping existing schedule")
+                        throw IllegalStateException("No sessions found for $batch - Section $section")
+                    }
 
-                if (sessions.isEmpty()) {
-                    Log.w(TAG, "setDefaultBatch: No sessions found for $batch - Section $section")
-                }
-
-                // Convert to dashboard sessions
-                val dashboardSessions = sessions.map { session ->
-                    com.example.fastable.data.models.DashboardSession(
-                        day = session.day,
-                        timeSlot = session.timeSlot,
-                        room = session.room,
-                        sessionType = session.sessionType,
-                        courseName = session.courseName,
-                        section = session.section,
-                        batch = session.batch,
-                        department = session.department,
-                        rank = session.rank,
-                        colorCode = session.colorCode,
-                        isCustom = false
+                    // Convert to deduplicated dashboard sessions
+                    val dashboardSessions = com.example.fastable.utils.SchedulePersistenceEngine.deduplicateSessions(
+                        sessions.map { session ->
+                            com.example.fastable.data.models.DashboardSession(
+                                day = session.day,
+                                timeSlot = session.timeSlot,
+                                room = session.room,
+                                sessionType = session.sessionType,
+                                courseName = session.courseName,
+                                section = session.section,
+                                batch = session.batch,
+                                department = session.department,
+                                rank = session.rank,
+                                colorCode = session.colorCode,
+                                isCustom = false
+                            )
+                        }
                     )
+
+                    Log.d(TAG, "setDefaultBatch: Converted to ${dashboardSessions.size} deduplicated dashboard sessions")
+
+                    // Atomically replace only batch sessions (preserving custom courses)
+                    database.dashboardDao().replaceBatchSessionsAtomically(dashboardSessions)
+                    Log.d(TAG, "setDefaultBatch: Atomically replaced batch sessions in database")
+
+                    // Save default batch info
+                    val defaultBatch = com.example.fastable.data.models.DefaultBatch(
+                        batchName = batch,
+                        section = section
+                    )
+                    database.defaultBatchDao().setDefaultBatch(defaultBatch)
+                    Log.d(TAG, "setDefaultBatch: Saved default batch info - COMPLETE")
+                } catch (e: Exception) {
+                    Log.e(TAG, "setDefaultBatch: Exception occurred", e)
+                    throw e
                 }
-
-                Log.d(TAG, "setDefaultBatch: Converted to ${dashboardSessions.size} dashboard sessions")
-
-                // Save new batch sessions
-                database.dashboardDao().insertDashboardSessions(dashboardSessions)
-                Log.d(TAG, "setDefaultBatch: Inserted dashboard sessions to database")
-
-                // Save default batch info
-                val defaultBatch = com.example.fastable.data.models.DefaultBatch(
-                    batchName = batch,
-                    section = section
-                )
-                database.defaultBatchDao().setDefaultBatch(defaultBatch)
-                Log.d(TAG, "setDefaultBatch: Saved default batch info - COMPLETE")
-            } catch (e: Exception) {
-                Log.e(TAG, "setDefaultBatch: Exception occurred", e)
-                throw e
             }
         }
     }
@@ -593,52 +594,49 @@ class TimetableRepository(private val context: Context) {
      * Add custom courses to dashboard
      */
     suspend fun addCustomCoursesToDashboard(courses: List<Course>) {
-        withContext(Dispatchers.IO) {
-            // Get spreadsheet to extract full session data
-            val spreadsheet = getSpreadsheet() ?: return@withContext
+        syncMutex.withLock {
+            withContext(Dispatchers.IO) {
+                // Get spreadsheet to extract full session data
+                val spreadsheet = getSpreadsheet() ?: return@withContext
 
-            // Get custom timetable sessions for selected courses
-            val sessions = TimetableExtractor.getCustomTimetable(spreadsheet, courses)
+                // Get custom timetable sessions for selected courses
+                val sessions = TimetableExtractor.getCustomTimetable(spreadsheet, courses)
 
-            // Get existing dashboard sessions to avoid duplicates
-            val existingSessions = database.dashboardDao().getAllDashboardSessionsOnce()
+                // Get existing dashboard sessions keyed canonically to avoid duplicates
+                val existingKeys = database.dashboardDao().getAllDashboardSessionsOnce()
+                    .map { com.example.fastable.utils.SchedulePersistenceEngine.sessionKey(it) }
+                    .toMutableSet()
 
-            // Convert to dashboard sessions, filtering out duplicates
-            val dashboardSessions = sessions.mapNotNull { session ->
-                val newSession = com.example.fastable.data.models.DashboardSession(
-                    day = session.day,
-                    timeSlot = session.timeSlot,
-                    room = session.room,
-                    sessionType = session.sessionType,
-                    courseName = session.courseName,
-                    section = session.section,
-                    batch = session.batch,
-                    department = session.department,
-                    rank = session.rank,
-                    colorCode = session.colorCode,
-                    isCustom = true
-                )
+                // Convert to dashboard sessions, filtering out duplicates
+                val dashboardSessions = sessions.mapNotNull { session ->
+                    val newSession = com.example.fastable.data.models.DashboardSession(
+                        day = session.day,
+                        timeSlot = com.example.fastable.utils.TimeParser.normalizeTimeSlot(session.timeSlot),
+                        room = session.room,
+                        sessionType = session.sessionType,
+                        courseName = session.courseName,
+                        section = session.section,
+                        batch = session.batch,
+                        department = session.department,
+                        rank = session.rank,
+                        colorCode = session.colorCode,
+                        isCustom = true
+                    )
 
-                // Check if this session already exists (same course, day, time, section)
-                val isDuplicate = existingSessions.any { existing ->
-                    existing.courseName.equals(newSession.courseName, ignoreCase = true) &&
-                    existing.day == newSession.day &&
-                    existing.timeSlot == newSession.timeSlot &&
-                    existing.section == newSession.section
+                    val key = com.example.fastable.utils.SchedulePersistenceEngine.sessionKey(newSession)
+                    if (existingKeys.add(key)) newSession else null
                 }
 
-                if (!isDuplicate) newSession else null
-            }
-
-            if (dashboardSessions.isNotEmpty()) {
-                dashboardSessions.forEach { session ->
-                    val clean = session.courseName.replace(" Cancelled", "", ignoreCase = true).trim()
-                    clearRemovedCourse(com.example.fastable.utils.CourseNameMatcher.getCanonicalName(clean))
+                if (dashboardSessions.isNotEmpty()) {
+                    dashboardSessions.forEach { session ->
+                        val clean = session.courseName.replace(" Cancelled", "", ignoreCase = true).trim()
+                        clearRemovedCourse(com.example.fastable.utils.CourseNameMatcher.getCanonicalName(clean))
+                    }
+                    database.dashboardDao().insertDashboardSessions(dashboardSessions)
+                    Log.d(TAG, "addCustomCoursesToDashboard: Added ${dashboardSessions.size} new sessions (${sessions.size - dashboardSessions.size} duplicates skipped)")
+                } else {
+                    Log.d(TAG, "addCustomCoursesToDashboard: All sessions already exist in dashboard")
                 }
-                database.dashboardDao().insertDashboardSessions(dashboardSessions)
-                Log.d(TAG, "addCustomCoursesToDashboard: Added ${dashboardSessions.size} new sessions (${sessions.size - dashboardSessions.size} duplicates skipped)")
-            } else {
-                Log.d(TAG, "addCustomCoursesToDashboard: All sessions already exist in dashboard")
             }
         }
     }
@@ -833,19 +831,13 @@ class TimetableRepository(private val context: Context) {
                         }
                     }
 
-                    // Deduplicate refreshedSessions by (canonicalName, day, normalizedTimeSlot, section)
-                    val finalSessions = refreshedSessions.distinctBy { session ->
-                        val clean = session.courseName.replace(" Cancelled", "", ignoreCase = true).replace("Cancelled", "", ignoreCase = true).trim()
-                        val canonical = com.example.fastable.utils.CourseNameMatcher.getCanonicalName(clean)
-                        val normTime = com.example.fastable.utils.TimeParser.normalizeTimeSlot(session.timeSlot)
-                        "${canonical.lowercase(java.util.Locale.ROOT)}_${session.day.lowercase(java.util.Locale.ROOT)}_${normTime}_${session.section.lowercase(java.util.Locale.ROOT)}"
-                    }
+                    // Deduplicate refreshedSessions by canonical course + section + day + timeSlot
+                    val finalSessions = com.example.fastable.utils.SchedulePersistenceEngine.deduplicateSessions(refreshedSessions)
 
                     Log.d(TAG, "refreshDashboardSessions: Processed ${finalSessions.size} sessions (was ${activeSessions.size})")
 
-                    // Atomically replace all sessions in database
-                    database.dashboardDao().clearAllSessions()
-                    database.dashboardDao().insertDashboardSessions(finalSessions)
+                    // Atomically replace all sessions in a single Room transaction
+                    database.dashboardDao().replaceAllSessionsAtomically(finalSessions)
 
                     // Query database to return rows with valid auto-generated SQLite primary keys (id > 0)
                     val freshSavedSessions = database.dashboardDao().getAllDashboardSessionsOnce()

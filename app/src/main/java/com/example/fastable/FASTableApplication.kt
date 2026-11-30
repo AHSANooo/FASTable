@@ -5,6 +5,7 @@ import androidx.work.WorkManager
 import com.example.fastable.data.remote.GoogleSheetsConfig
 import com.example.fastable.data.remote.SpreadsheetConfigManager
 import com.example.fastable.services.TimetableSyncWorker
+import com.example.fastable.utils.ThemePreferenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +18,7 @@ class FASTableApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ThemePreferenceManager.applySavedTheme(this)
 
         // Initialize the SpreadsheetConfigManager with the fallback/current spreadsheet ID
         SpreadsheetConfigManager.init(GoogleSheetsConfig.SPREADSHEET_ID)

@@ -1,5 +1,6 @@
 package com.example.fastable
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -17,6 +18,7 @@ import com.example.fastable.data.models.DashboardSession
 import com.example.fastable.data.models.RoomOccupancyState
 import com.example.fastable.data.models.RoomStatusInfo
 import com.example.fastable.data.repository.CampusFloorRepository
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -29,21 +31,25 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 /**
- * Deliverable D3 - Concept 4 (R3):
- * Live Campus Floor Plan Map for Block A, Block B, and Block C.
- *
- * Shows interactive floor layouts, live Free/Occupied room occupancy,
- * and highlights "★ Your Room" for classes matching the student's schedule.
+ * Deliverable D3 - Concept 4 (R3) & D5B Rec 3 (REG-05, REG-09):
+ * Live Campus Floor Plan Map for Block A, Block B, Block C, and Block D,
+ * integrated with a synchronized Free Rooms bottom sheet.
  */
 class CampusMap : AppCompatActivity() {
 
     private lateinit var toggleBlockGroup: MaterialButtonToggleGroup
     private lateinit var chipGroupFloors: ChipGroup
+    private lateinit var chipFreeOnly: Chip
     private lateinit var rvFloorRooms: RecyclerView
+    private lateinit var rvFreeRoomsSheet: RecyclerView
+    private lateinit var tvFreeRoomsSheetTitle: TextView
+    private lateinit var bottomSheetBehavior: BottomSheetBehavior<View>
     private lateinit var adapter: FloorRoomAdapter
+    private lateinit var freeRoomsSheetAdapter: FloorRoomAdapter
 
     private var selectedBlock: String = "Block C"
     private var selectedFloor: String = "3rd Floor"
+    private var filterFreeOnly: Boolean = false
     private var userSessions: List<DashboardSession> = emptyList()
     private var allCampusSessions: List<DashboardSession> = emptyList()
 
@@ -69,7 +75,31 @@ class CampusMap : AppCompatActivity() {
     private fun initViews() {
         toggleBlockGroup = findViewById(R.id.toggleBlockGroup)
         chipGroupFloors = findViewById(R.id.chipGroupFloors)
+        chipFreeOnly = findViewById(R.id.chipFreeOnly)
         rvFloorRooms = findViewById(R.id.rvFloorRooms)
+        rvFreeRoomsSheet = findViewById(R.id.rvFreeRoomsSheet)
+        tvFreeRoomsSheetTitle = findViewById(R.id.tvFreeRoomsSheetTitle)
+
+        val bottomSheetView = findViewById<View>(R.id.bottomSheetFreeRooms)
+        bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetView)
+        bottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+
+        findViewById<View>(R.id.headerFreeRoomsSheet).setOnClickListener {
+            bottomSheetBehavior.state = if (bottomSheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED) {
+                BottomSheetBehavior.STATE_COLLAPSED
+            } else {
+                BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+
+        findViewById<View>(R.id.btnOpenFullFreeRooms).setOnClickListener {
+            startActivity(Intent(this, FreeRooms::class.java))
+        }
+
+        chipFreeOnly.setOnCheckedChangeListener { _, isChecked ->
+            filterFreeOnly = isChecked
+            renderFloorRooms()
+        }
 
         toggleBlockGroup.check(R.id.btnBlockC)
         selectedBlock = "Block C"
@@ -80,6 +110,7 @@ class CampusMap : AppCompatActivity() {
                     R.id.btnBlockA -> "Block A"
                     R.id.btnBlockB -> "Block B"
                     R.id.btnBlockC -> "Block C"
+                    R.id.btnBlockD -> "Block D"
                     else -> "Block C"
                 }
                 setupFloorChipsForBlock(selectedBlock)
@@ -91,8 +122,11 @@ class CampusMap : AppCompatActivity() {
         chipGroupFloors.removeAllViews()
         val floors = CampusFloorRepository.getFloorsForBlock(block)
 
-        // Reset floor to default on block change
-        selectedFloor = if (block == "Block C") "3rd Floor" else floors.firstOrNull() ?: "Ground Floor"
+        // Reset floor to default classroom floor on block change
+        selectedFloor = when (block) {
+            "Block C", "Block D" -> "3rd Floor"
+            else -> floors.firstOrNull() ?: "Ground Floor"
+        }
 
         floors.forEach { floorName ->
             val chip = Chip(this).apply {
@@ -145,6 +179,24 @@ class CampusMap : AppCompatActivity() {
         }
         rvFloorRooms.layoutManager = LinearLayoutManager(this)
         rvFloorRooms.adapter = adapter
+
+        freeRoomsSheetAdapter = FloorRoomAdapter { roomStatus ->
+            // Jump floor map to the room's floor and display room details
+            if (roomStatus.room.floor != selectedFloor) {
+                selectedFloor = roomStatus.room.floor
+                for (i in 0 until chipGroupFloors.childCount) {
+                    val chip = chipGroupFloors.getChildAt(i) as? Chip
+                    if (chip?.text == selectedFloor) {
+                        chip.isChecked = true
+                        break
+                    }
+                }
+            }
+            bottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+            showRoomDetailsBottomSheet(roomStatus)
+        }
+        rvFreeRoomsSheet.layoutManager = LinearLayoutManager(this)
+        rvFreeRoomsSheet.adapter = freeRoomsSheetAdapter
     }
 
     private fun loadUserSessions() {
@@ -204,7 +256,31 @@ class CampusMap : AppCompatActivity() {
             )
         }
 
-        adapter.submitList(roomStatuses)
+        val displayedRooms = if (filterFreeOnly) {
+            roomStatuses.filter { it.state == RoomOccupancyState.FREE }
+        } else {
+            roomStatuses
+        }
+        adapter.submitList(displayedRooms)
+
+        // Synchronize Free Rooms bottom sheet across all floors of the active block
+        if (::freeRoomsSheetAdapter.isInitialized) {
+            val allBlockFreeRooms = CampusFloorRepository.getFloorsForBlock(selectedBlock)
+                .flatMap { floor -> CampusFloorRepository.getRoomsForFloor(selectedBlock, floor) }
+                .map { room ->
+                    CampusFloorRepository.evaluateRoomStatus(
+                        room = room,
+                        userSessions = userSessions,
+                        allCampusSessions = allCampusSessions,
+                        currentDay = currentDay,
+                        currentMinutes = currentMinutes
+                    )
+                }
+                .filter { it.state == RoomOccupancyState.FREE }
+
+            freeRoomsSheetAdapter.submitList(allBlockFreeRooms)
+            tvFreeRoomsSheetTitle.text = "Free Now in $selectedBlock (${allBlockFreeRooms.size})"
+        }
     }
 
     private fun showRoomDetailsBottomSheet(status: RoomStatusInfo) {
@@ -230,7 +306,7 @@ class CampusMap : AppCompatActivity() {
         when (status.state) {
             RoomOccupancyState.FREE -> {
                 bsStatusBadge.text = "FREE"
-                bsStatusBadge.setTextColor(Color.parseColor("#047857"))
+                bsStatusBadge.setTextColor(Color.parseColor("#14532D"))
                 bsStatusBadge.setBackgroundResource(R.drawable.bg_badge_room_free)
                 bsBannerUserRoom.visibility = View.GONE
                 bsLectureName.text = "Vacant Study Space"

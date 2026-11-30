@@ -137,7 +137,7 @@ class Home : AppCompatActivity() {
     private fun setupFab() {
         val fab = findViewById<com.google.android.material.floatingactionbutton.FloatingActionButton>(R.id.fabAddTimetable)
         fab.setOnClickListener {
-            val intent = Intent(this, CustomTimetable::class.java)
+            val intent = Intent(this, Add_Timetable::class.java)
             startActivity(intent)
         }
 
@@ -164,10 +164,12 @@ class Home : AppCompatActivity() {
 
             btnTabAllTimetable.backgroundTintList = null
             btnTabAllTimetable.setBackgroundResource(R.drawable.unselected_tab_right)
-            btnTabAllTimetable.setTextColor(getColor(R.color.secondary_navy))
+            btnTabAllTimetable.setTextColor(getColor(R.color.text_primary))
 
             scrollViewToday.visibility = View.VISIBLE
+            scrollViewToday.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             containerAllTimetable.visibility = View.GONE
+            containerAllTimetable.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
 
         btnTabAllTimetable.setOnClickListener {
@@ -177,10 +179,12 @@ class Home : AppCompatActivity() {
 
             btnTabToday.backgroundTintList = null
             btnTabToday.setBackgroundResource(R.drawable.unselected_tab_left)
-            btnTabToday.setTextColor(getColor(R.color.secondary_navy))
+            btnTabToday.setTextColor(getColor(R.color.text_primary))
 
             scrollViewToday.visibility = View.GONE
+            scrollViewToday.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             containerAllTimetable.visibility = View.VISIBLE
+            containerAllTimetable.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
 
             viewModel.loadAllSessionsForDay(currentSelectedDay)
         }
@@ -327,14 +331,24 @@ class Home : AppCompatActivity() {
 
         viewModel.isRefreshing.observe(this) { isRefreshing ->
             loadingOverlay.visibility = if (isRefreshing) View.VISIBLE else View.GONE
+            val bgMode = if (isRefreshing) {
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            } else {
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
+            findViewById<View>(R.id.tabContainer)?.importantForAccessibility = bgMode
+            findViewById<View>(R.id.scrollViewToday)?.importantForAccessibility = bgMode
+            findViewById<View>(R.id.containerAllTimetable)?.importantForAccessibility = bgMode
+            findViewById<View>(R.id.fabRefresh)?.importantForAccessibility = bgMode
+            findViewById<View>(R.id.fabAddTimetable)?.importantForAccessibility = bgMode
         }
 
-        // Empty state button handlers
+        // Empty state button handlers -> route directly to Course Search & Selection (D5B Rec 4 / REG-04)
         findViewById<Button>(R.id.btnAddCoursesToday)?.setOnClickListener {
-            startActivity(Intent(this, CustomTimetable::class.java))
+            startActivity(Intent(this, Add_Timetable::class.java))
         }
         findViewById<Button>(R.id.btnAddCoursesAll)?.setOnClickListener {
-            startActivity(Intent(this, CustomTimetable::class.java))
+            startActivity(Intent(this, Add_Timetable::class.java))
         }
     }
 
@@ -385,6 +399,17 @@ class Home : AppCompatActivity() {
     }
 
     private fun setupDrawer(drawerLayout: DrawerLayout) {
+        val mainLayout = findViewById<View>(R.id.mainLayout)
+        drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) {
+                mainLayout?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+
+            override fun onDrawerClosed(drawerView: View) {
+                mainLayout?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
+        })
+
         val topAppBar = findViewById<MaterialToolbar>(R.id.topAppBar)
         topAppBar.setNavigationOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
