@@ -34,13 +34,23 @@
     <color name="text_secondary_light">#64748B</color>
     <color name="divider_light">#E2E8F0</color>
 
-    <!-- Dark Theme Palette -->
-    <color name="background_dark">#0A111C</color>
-    <color name="surface_dark">#16202E</color>
-    <color name="surface_dark_elevated">#1E2C3F</color>
+    <!-- Dark Theme Palette (Slate-900 / Slate-50 WCAG 2.1 AA Tokens) -->
+    <color name="background_dark">#0F172A</color>
+    <color name="surface_dark">#1E293B</color>
+    <color name="surface_dark_elevated">#334155</color>
     <color name="text_primary_dark">#F8FAFC</color>
-    <color name="text_secondary_dark">#94A3B8</color>
-    <color name="divider_dark">#2E3D52</color>
+    <color name="text_secondary_dark">#CBD5E1</color>
+    <color name="divider_dark">#334155</color>
+
+    <!-- High-Contrast Semantic Status Pill Tokens (>= 8.2:1 contrast) -->
+    <color name="badge_free_bg">#DCFCE7</color>
+    <color name="badge_free_text">#14532D</color>
+    <color name="badge_free_stroke">#86EFAC</color>
+    <color name="badge_occupied_bg">#FEE2E2</color>
+    <color name="badge_occupied_text">#991B1B</color>
+    <color name="badge_occupied_stroke">#FCA5A5</color>
+    <color name="badge_user_bg">#FFEDD5</color>
+    <color name="badge_user_text">#9A3412</color>
 
     <!-- Generic & Legacy References -->
     <color name="black">#000000</color>

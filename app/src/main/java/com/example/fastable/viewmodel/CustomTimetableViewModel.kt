@@ -36,6 +36,9 @@ class CustomTimetableViewModel(application: Application) : AndroidViewModel(appl
     private val _isLoading = MutableLiveData<Boolean>()
     val isLoading: LiveData<Boolean> = _isLoading
 
+    private val _conflictMap = MutableLiveData<Map<Long, String>>(emptyMap())
+    val conflictMap: LiveData<Map<Long, String>> = _conflictMap
+
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
 
@@ -58,16 +61,49 @@ class CustomTimetableViewModel(application: Application) : AndroidViewModel(appl
 
         viewModelScope.launch {
             repository.getAllCourses().collect { courseList ->
-                _courses.value = courseList.filter {
+                val filtered = courseList.filter {
                     !it.name.equals("Placeholder", ignoreCase = true) &&
                     !it.name.contains("Cancelled", ignoreCase = true)
                 }
+                _courses.value = filtered
+                recomputeConflicts(filtered)
             }
         }
 
         viewModelScope.launch {
             repository.getSelectedCourses().collect { selectedList ->
                 _selectedCourses.value = selectedList
+            }
+        }
+
+        viewModelScope.launch {
+            database.dashboardDao().getAllDashboardSessions().collect {
+                _courses.value?.let { currentCourses ->
+                    recomputeConflicts(currentCourses)
+                }
+            }
+        }
+    }
+
+    private fun recomputeConflicts(coursesList: List<Course>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val cachedSessions = try {
+                database.timetableDao().getAllSessionsOnce()
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val existingDashboard = try {
+                database.dashboardDao().getAllDashboardSessionsOnce()
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val map = com.example.fastable.utils.ScheduleConflictChecker.computeConflictMap(
+                courses = coursesList,
+                allCachedSessions = cachedSessions,
+                existingSchedule = existingDashboard
+            )
+            withContext(Dispatchers.Main) {
+                _conflictMap.value = map
             }
         }
     }

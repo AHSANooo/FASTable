@@ -48,6 +48,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_location"
+                android:importantForAccessibility="no"
                 app:tint="@color/primary_orange"
                 android:layout_marginEnd="6dp" />
 
@@ -72,6 +73,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_email"
+                android:importantForAccessibility="no"
                 app:tint="@color/primary_orange"
                 android:layout_marginEnd="6dp" />
 

@@ -18,17 +18,25 @@ data class CourseGroup(
     val courseName: String,
     val department: String,
     val sections: List<Course>,
-    var selectedSectionPosition: Int = 0
+    var selectedSectionPosition: Int = 0,
+    var isExpanded: Boolean = true
 )
 
 class GroupedCourseAdapter(
     private val onToggleSelection: (Course) -> Unit
 ) : ListAdapter<CourseGroup, GroupedCourseAdapter.GroupViewHolder>(GroupDiffCallback()) {
 
+    private var conflictMap: Map<Long, String> = emptyMap()
+
+    fun updateConflictMap(newMap: Map<Long, String>) {
+        conflictMap = newMap
+        notifyDataSetChanged()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GroupViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_course_group, parent, false)
-        return GroupViewHolder(view, onToggleSelection)
+        return GroupViewHolder(view, onToggleSelection) { courseId -> conflictMap[courseId] }
     }
 
     override fun onBindViewHolder(holder: GroupViewHolder, position: Int) {
@@ -37,22 +45,38 @@ class GroupedCourseAdapter(
 
     class GroupViewHolder(
         itemView: View,
-        private val onToggleSelection: (Course) -> Unit
+        private val onToggleSelection: (Course) -> Unit,
+        private val conflictLookup: (Long) -> String?
     ) : RecyclerView.ViewHolder(itemView) {
 
         private val tvCourseName: TextView = itemView.findViewById(R.id.tvCourseName)
+        private val tvSectionCount: TextView = itemView.findViewById(R.id.tvSectionCount)
         private val tvCourseDept: TextView = itemView.findViewById(R.id.tvCourseDept)
         private val cbCourseSelect: CheckBox = itemView.findViewById(R.id.cbCourseSelect)
+        private val layoutSectionSelector: View = itemView.findViewById(R.id.layoutSectionSelector)
         private val spinnerSection: Spinner = itemView.findViewById(R.id.spinnerSection)
+        private val tvConflictBadge: TextView = itemView.findViewById(R.id.tvConflictBadge)
 
         fun bind(group: CourseGroup) {
             tvCourseName.text = group.courseName
             tvCourseDept.text = if (group.department.isNotBlank()) group.department else "GENERAL"
+            val sectionCount = group.sections.size
+            val arrow = if (group.isExpanded) "▾" else "▸"
+            tvSectionCount.text = "$sectionCount ${if (sectionCount == 1) "sec" else "secs"} $arrow"
+            layoutSectionSelector.visibility = if (group.isExpanded) View.VISIBLE else View.GONE
+
+            tvSectionCount.setOnClickListener {
+                group.isExpanded = !group.isExpanded
+                layoutSectionSelector.visibility = if (group.isExpanded) View.VISIBLE else View.GONE
+                val nextArrow = if (group.isExpanded) "▾" else "▸"
+                tvSectionCount.text = "$sectionCount ${if (sectionCount == 1) "sec" else "secs"} $nextArrow"
+            }
 
             val sectionNames = group.sections.map {
                 val sec = if (it.section.isNotBlank()) "Section ${it.section}" else "Default Section"
                 val yr = it.getYear()
-                if (yr.isNotBlank() && yr != it.section) "$sec ($yr)" else sec
+                val base = if (yr.isNotBlank() && yr != it.section) "$sec ($yr)" else sec
+                if (conflictLookup(it.id) != null) "$base ⚠" else base
             }
 
             val spinnerAdapter = ArrayAdapter(
@@ -72,12 +96,14 @@ class GroupedCourseAdapter(
 
             val currentlySelectedCourse = group.sections.getOrNull(clampedPos)
             cbCourseSelect.isChecked = currentlySelectedCourse?.isSelected == true
+            updateConflictBadge(currentlySelectedCourse)
 
             spinnerSection.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     group.selectedSectionPosition = position
                     val activeCourse = group.sections.getOrNull(position)
                     cbCourseSelect.isChecked = activeCourse?.isSelected == true
+                    updateConflictBadge(activeCourse)
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
@@ -94,6 +120,16 @@ class GroupedCourseAdapter(
                 if (activeCourse != null) {
                     onToggleSelection(activeCourse)
                 }
+            }
+        }
+
+        private fun updateConflictBadge(course: Course?) {
+            val conflict = course?.let { conflictLookup(it.id) }
+            if (conflict != null) {
+                tvConflictBadge.text = "⚠ $conflict"
+                tvConflictBadge.visibility = View.VISIBLE
+            } else {
+                tvConflictBadge.visibility = View.GONE
             }
         }
     }

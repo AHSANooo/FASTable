@@ -46,17 +46,17 @@ class FloorRoomAdapter(
             when (status.state) {
                 RoomOccupancyState.FREE -> {
                     tvStatusBadge.text = "Free"
-                    tvStatusBadge.setTextColor(Color.parseColor("#047857"))
+                    tvStatusBadge.setTextColor(Color.parseColor("#14532D"))
                     dotStatus.setBackgroundResource(R.drawable.ic_dot_green)
                     pillRoomStatus.setBackgroundResource(R.drawable.bg_badge_room_free)
                     tvCurrentLectureInfo.text = status.details ?: "Vacant study spot • Quiet area"
                     bannerUserClass.visibility = View.GONE
                     cardFloorRoom.strokeWidth = 2
-                    cardFloorRoom.strokeColor = Color.parseColor("#E2E8F0")
+                    cardFloorRoom.strokeColor = itemView.context.getColor(R.color.divider_color)
                 }
                 RoomOccupancyState.OCCUPIED -> {
                     tvStatusBadge.text = "Occupied"
-                    tvStatusBadge.setTextColor(Color.parseColor("#B91C1C"))
+                    tvStatusBadge.setTextColor(Color.parseColor("#991B1B"))
                     dotStatus.setBackgroundResource(R.drawable.ic_dot_red)
                     pillRoomStatus.setBackgroundResource(R.drawable.bg_badge_room_occupied)
                     tvCurrentLectureInfo.text = status.details ?: "${status.currentLecture ?: "Class"} • ${status.timeSlot ?: ""}"
@@ -66,7 +66,7 @@ class FloorRoomAdapter(
                 }
                 RoomOccupancyState.STUDENT_CLASS -> {
                     tvStatusBadge.text = "★ Your Room"
-                    tvStatusBadge.setTextColor(Color.parseColor("#C2410C"))
+                    tvStatusBadge.setTextColor(Color.parseColor("#9A3412"))
                     dotStatus.setBackgroundResource(R.drawable.ic_dot_orange)
                     pillRoomStatus.setBackgroundResource(R.drawable.bg_badge_room_user)
                     tvCurrentLectureInfo.text = "${status.currentLecture} (${status.timeSlot})"

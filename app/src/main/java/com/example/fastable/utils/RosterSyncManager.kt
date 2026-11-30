@@ -560,15 +560,21 @@ object RosterSyncManager {
 
                     // Filter out any courses previously removed for this student
                     val removedCourses = repository.getRemovedCourses()
-                    val finalSessions = sessions.filterNot { session ->
+                    val filteredRosterSessions = sessions.filterNot { session ->
                         val clean = session.courseName.replace(" Cancelled", "", ignoreCase = true).trim()
                         val canonical = CourseNameMatcher.getCanonicalName(clean).lowercase(java.util.Locale.ROOT)
                         removedCourses.contains(canonical)
                     }
 
-                    // Atomically replace sessions in Room DB cleanly to prevent duplicates
-                    db.dashboardDao().clearAllSessions()
-                    db.dashboardDao().insertDashboardSessions(finalSessions)
+                    // Decouple roll-synced base courses from custom electives & deduplicate idempotently
+                    val existingSessions = db.dashboardDao().getAllDashboardSessionsOnce()
+                    val finalSessions = SchedulePersistenceEngine.mergeRosterAndCustomSessions(
+                        existingSessions = existingSessions,
+                        incomingRosterSessions = filteredRosterSessions
+                    )
+
+                    // Persist atomically inside a single Room transaction
+                    db.dashboardDao().replaceAllSessionsAtomically(finalSessions)
 
                     // Save default batch metadata
                     db.defaultBatchDao().setDefaultBatch(

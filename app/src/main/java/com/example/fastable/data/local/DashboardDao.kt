@@ -41,6 +41,30 @@ interface DashboardDao {
     @Query("DELETE FROM dashboard_sessions")
     suspend fun clearAllSessions()
 
+    /**
+     * Atomically replaces all dashboard sessions inside a single Room transaction so
+     * Flow observers never receive an intermediate empty snapshot during navigation or sync.
+     */
+    @Transaction
+    suspend fun replaceAllSessionsAtomically(sessions: List<DashboardSession>) {
+        clearAllSessions()
+        if (sessions.isNotEmpty()) {
+            insertDashboardSessions(sessions)
+        }
+    }
+
+    /**
+     * Atomically replaces only batch/roster base sessions (isCustom = 0) while preserving
+     * user-added custom electives (isCustom = 1).
+     */
+    @Transaction
+    suspend fun replaceBatchSessionsAtomically(sessions: List<DashboardSession>) {
+        deleteBatchSessions()
+        if (sessions.isNotEmpty()) {
+            insertDashboardSessions(sessions)
+        }
+    }
+
     // Get batch and custom sessions separately
     @Query("SELECT * FROM dashboard_sessions WHERE isCustom = 0 AND day = :day")
     fun getBatchSessionsByDay(day: String): Flow<List<DashboardSession>>

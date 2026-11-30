@@ -80,11 +80,11 @@
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp" />
 
-                <!-- 3-Dot Contextual Menu -->
+                <!-- 3-Dot Contextual Menu (48dp touch target) -->
                 <ImageButton
                     android:id="@+id/btnMore"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Class options"
@@ -112,6 +112,7 @@
                         android:layout_height="16dp"
                         android:layout_marginEnd="4dp"
                         android:src="@drawable/ic_location"
+                        android:importantForAccessibility="no"
                         app:tint="@color/primary_orange" />
 
                     <TextView
@@ -135,6 +136,7 @@
                         android:layout_height="16dp"
                         android:layout_marginEnd="4dp"
                         android:src="@drawable/ic_clock"
+                        android:importantForAccessibility="no"
                         app:tint="@color/primary_orange" />
 
                     <TextView
