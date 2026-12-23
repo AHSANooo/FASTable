@@ -1,9 +1,16 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.google.gms.google.services)
     kotlin("kapt")
 }
+
+// Local only, ignored by Git. Read at build time.
+val sheetsCredentials = rootProject.file("sheets-service-account.json")
+val sheetsCredentialsB64: String =
+    if (sheetsCredentials.exists()) Base64.getEncoder().encodeToString(sheetsCredentials.readBytes()) else ""
 
 android {
     namespace = "com.example.fastable"
@@ -22,6 +29,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
+        buildConfigField("String", "SHEETS_CREDENTIALS_B64", "\"$sheetsCredentialsB64\"")
     }
 
     buildTypes {

@@ -166,3 +166,7 @@ deploymentTargetSelector.xml
 gradle/gradle-daemon-jvm.properties
 .agents/
 node_modules
+
+# Service account keys
+sheets-service-account.json
+*-service-account*.json

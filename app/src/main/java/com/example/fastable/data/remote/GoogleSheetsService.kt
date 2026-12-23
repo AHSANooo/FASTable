@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
+import com.example.fastable.BuildConfig
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.sheets.v4.Sheets
@@ -14,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.ByteArrayInputStream
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 class GoogleSheetsService(private val context: Context) {
@@ -22,24 +24,13 @@ class GoogleSheetsService(private val context: Context) {
     private val jsonFactory = GsonFactory.getDefaultInstance()
 
     private fun getCredentials(): ServiceAccountCredentials {
-        val credentialsJson = """
-        {
-          "type": "${GoogleSheetsConfig.TYPE}",
-          "project_id": "${GoogleSheetsConfig.PROJECT_ID}",
-          "private_key_id": "${GoogleSheetsConfig.PRIVATE_KEY_ID}",
-          "private_key": "${GoogleSheetsConfig.PRIVATE_KEY}",
-          "client_email": "${GoogleSheetsConfig.CLIENT_EMAIL}",
-          "client_id": "${GoogleSheetsConfig.CLIENT_ID}",
-          "auth_uri": "${GoogleSheetsConfig.AUTH_URI}",
-          "token_uri": "${GoogleSheetsConfig.TOKEN_URI}",
-          "auth_provider_x509_cert_url": "${GoogleSheetsConfig.AUTH_PROVIDER_CERT_URL}",
-          "client_x509_cert_url": "${GoogleSheetsConfig.CLIENT_CERT_URL}",
-          "universe_domain": "${GoogleSheetsConfig.UNIVERSE_DOMAIN}"
+        check(BuildConfig.SHEETS_CREDENTIALS_B64.isNotEmpty()) {
+            "Missing sheets-service-account.json at build time. See README."
         }
-        """.trimIndent()
+        val credentialsJson = Base64.getDecoder().decode(BuildConfig.SHEETS_CREDENTIALS_B64)
 
         return ServiceAccountCredentials.fromStream(
-            ByteArrayInputStream(credentialsJson.toByteArray())
+            ByteArrayInputStream(credentialsJson)
         ).createScoped(listOf(SheetsScopes.SPREADSHEETS_READONLY)) as ServiceAccountCredentials
     }
 
