@@ -69,3 +69,9 @@
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Local credentials
+
+Building needs `sheets-service-account.json` in the project root. Git ignores this file. Never commit it.
+
+The build copies this key into the APK, so anyone with the APK can extract it. Keep the service account limited to reading the timetable sheet.
